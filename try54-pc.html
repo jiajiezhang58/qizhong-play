@@ -1,0 +1,145 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><link rel=icon href="data:,"><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>七中 · 门外的人 | 电脑版</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none}body{background:#040507;color:#d9c9ac;margin:0;font:15px system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}
+canvas{width:min(calc(100vw - max(104px, calc(94px + env(safe-area-inset-left) + env(safe-area-inset-right)))),177.77dvh);height:min(calc(56.25vw - max(58.5px, calc(53px + env(safe-area-inset-left) * .5625 + env(safe-area-inset-right) * .5625))),100dvh);outline:none}section,aside{position:fixed;inset:0;text-align:center;display:grid;place-content:center;background:radial-gradient(ellipse at center,#241519,#06070a 68%)}h1{font:normal 42px serif;letter-spacing:.16em;color:#efe2ce}small{letter-spacing:.35em;color:#ca7b67}button{background:#190f10dd;color:#ebd9bf;border:1px solid #95665a;border-radius:5px;padding:11px 20px;font-size:16px}nav{position:fixed;right:max(2px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:grid;gap:8px}nav button{padding:11px 6px;font-size:14px}aside,[hidden]{display:none}@media(orientation:portrait){aside{display:grid;z-index:4}}
+progress{appearance:none;accent-color:#d3956b;border:0;height:3px;width:100%;margin-bottom:18px;background:#392625}progress::-webkit-progress-bar{background:#392625}progress::-webkit-progress-value{background:#d3956b}section{grid-template-columns:min(340px,85vw)}section p{color:#d3beae;margin:12px 0 4px;font-size:14px}h1{margin:18px 0 24px}#go:disabled{border-color:#52332d;color:#cbb7a3}nav button{cursor:pointer}#go:enabled{cursor:pointer}
+@media(max-height:360px){h1{font-size:30px;margin:8px 0 12px}progress{margin-bottom:10px}}
+section{background:linear-gradient(90deg,rgba(3,8,13,.66),rgba(4,9,17,.63)),linear-gradient(0deg,#05090ed9,transparent 67%),url('dawn.webp') center 54% / cover;color:#f7e5c7}
+h1{font:600 clamp(2.4rem,7.1vw,4.15rem) / 1.15 'STSong','Songti SC',SimSun,serif;margin:18px 0 30px;letter-spacing:.19em;padding-left:.19em;text-shadow:0 4px 12px #000}
+small{font-size:.9rem;color:#dcbb8d;letter-spacing:.29em}section p{color:#becbd1;min-height:1.4em}#go{color:#ffe7c2;border-color:#a4855b;background:#10151bce;border-radius:3px;letter-spacing:.14em}#go:enabled:hover{background:#342824}progress{background:#35404a}progress::-webkit-progress-bar{background:#35404a}progress::-webkit-progress-value{background:#e7b17c}
+nav button{min-height:41px;border-radius:4px;background:#101820e6;color:#e4d2b5;border:1px solid #665944}nav button:active{background:#7f5836}a{color:#c6cdd0;font-size:.9rem;padding:.5rem;text-underline-offset:4px}aside{background:#080f18;line-height:2;color:#dac9ac}aside:before{content:'七 中';font-size:1.55rem;color:#ac795c;margin-bottom:20px}button:focus-visible,a:focus-visible{outline:2px solid #ffd9a3}
+@media(max-height:370px){nav{gap:3px}nav button{padding:8px 5px;min-height:34px}h1{font-size:2.45rem;margin:10px 0 14px}}
+</style><canvas id="canvas" width=960 height=540 tabindex=0></canvas>
+<nav hidden><button data-code="KeyJ">选段</button> <button data-code="Escape">返回</button> <button data-code="KeyE">互动</button><button data-code="KeyQ">鬼眼</button><button data-code="KeyF">催生</button></nav><nav hidden style="right:auto;left:max(2px,env(safe-area-inset-left))"><button data-code="Tab">手机</button><button data-code="KeyB">背包</button><button data-code="KeyM">地图</button><button data-code="KeyP">纸</button></nav>
+<section><small>七中  ·  电脑版  ·  0.5.3 · 优化试玩</small><h1>门外的人</h1><progress value="0" max="1"></progress><button id="go" disabled>正在连接…</button><p id="info">点地面移动，点人物互动 · 进度保存在本机</p></section><aside>请横屏进入七中<br>如未旋转，请关闭竖排方向锁定</aside>
+<link rel=preload href=prep53.dat as=fetch crossorigin><link rel=preload as=script href=runtime53.js><script src=try54.js?v=ff0f77d21821></script><script>
+const c=document.querySelector('canvas'),panel=document.querySelector('section'),nav=document.querySelector('nav'),net=window.fetch.bind(window);
+let loaded=0,failed=false,starting=false;
+const total=Object.values(sizes).reduce((n,x)=>n+x,0);
+const go=document.getElementById("go"),info=document.getElementById("info"),meter=document.querySelector("progress");
+let next=0;
+function progress(step){
+ loaded+=step;
+ if(failed||starting||performance.now()<next&&loaded<total)return;
+ next=performance.now()+80;
+ meter.value=loaded/total;
+ go.textContent=loaded<total?'正在载入  '+Math.floor(100*loaded/total)+'%':'正在准备教室…';
+ info.textContent=loaded<total?(loaded/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB　·　首次打开请稍候':'正在准备场景与声音';
+}
+function fail(e){
+ if(failed)return;
+ failed=true;console.error(e);
+ info.textContent='没能载入游戏，请检查网络后重试';
+ go.textContent='重新载入';go.disabled=false;go.onclick=()=>location.reload()
+}
+window.onunhandledrejection=e=>fail(e.reason);
+const disk=(async()=>{try{return await caches.open('qizhong-web-048')}catch{return null}})();
+async function chunk(file){
+ const cache=await disk;
+ if(cache)try{
+  const hit=await cache.match(file);
+  if(hit){const data=await hit.arrayBuffer();if(data.byteLength===sizes[file]){progress(data.byteLength);return new Uint8Array(data)}}
+ }catch{}
+ for(let i=0;i<4;i++){
+  let pos=0;
+  try{
+   const res=await net(file,{cache:i?'reload':'default'});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const data=new Uint8Array(sizes[file]);
+   const reader=res.body.getReader();
+   for(;;){let {done,value}=await reader.read();if(done)break;data.set(value,pos);pos+=value.length;progress(value.length)}
+   if(pos!==data.length)throw Error('Incomplete chunk');
+   if(cache)cache.put(file,new Response(data)).catch(()=>{});
+   return data
+  }catch(e){progress(-pos);if(i>=3)throw e;await new Promise(ok=>setTimeout(ok,350*(2**i)))}
+ }
+}
+const pending=new Map();
+for(const file of Object.keys(sizes))pending.set(file,chunk(file).catch(e=>{fail(e);return null}));
+window.fetch=async(url,opts)=>{
+ const key=String(url).split('/').pop();if(!parts[key])return net(url,opts);
+ let i=0;const list=parts[key];
+ const stream=new ReadableStream({async pull(c){
+  if(i===list.length){c.close();return}
+  const data=await pending.get(list[i++]);if(!data)throw Error('Incomplete data');
+  c.enqueue(data)
+ }});
+ return new Response(stream.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':key.endsWith('wasm')?'application/wasm':'application/octet-stream'}})
+}
+const hd=true;c.width=960;c.height=540;
+const quality=document.createElement('a');
+quality.href=hd?'try54-mobile.html':'try54-pc.html';quality.textContent=hd?'切换到手机版':'切换到电脑版';panel.appendChild(quality);
+</script><script src=runtime53.js></script><script>// This build uses only point and spot lights in its real-time 3D rooms.
+// Omit the renderer's unused area-light and baked lightmap fallback paths.
+(()=>{
+ const get=c.getContext.bind(c);
+ c.getContext=function(kind,...options){
+  const gl=get(kind,...options);
+  if(!gl||kind!=='webgl2')return gl;
+  const source=gl.shaderSource.bind(gl);
+  gl.shaderSource=function(obj,s){
+   if(s.startsWith('#version 300 es\n') && s.includes('#define MAX_FORWARD_LIGHTS ') && s.includes('#define BASE_PASS')){
+    let flags='';
+    for(const def of ['DISABLE_LIGHT_AREA','DISABLE_LIGHTMAP','DISABLE_LIGHT_DIRECTIONAL']){
+     if(!s.includes('#define '+def+'\n'))flags+='#define '+def+'\n';
+    }
+    s=s.replace('#version 300 es\n','#version 300 es\n'+flags);
+   }
+   obj.glsl=s;source(obj,s);
+  };
+  c.getContext=get;
+  return gl;
+ };
+})();
+// Optional GPU warm-up. Both shader sources must match the engine exactly.
+// Keep the ordinary Godot compiler for other drivers, extensions and variants.
+const qPrograms=new Map();
+function qDrop(){
+ for(const row of qPrograms.values())for(const p of row.values())p.ctx.deleteProgram(p);
+ qPrograms.clear();
+}
+function qUse(gl,p){
+ if(!qPrograms.size)return null;
+ const pair=p.shaders;
+ if(!pair||pair.length!==2)return null;
+ const row=qPrograms.get(pair[0].glsl);
+ const q=row&&row.get(pair[1].glsl);
+ if(!q||q.ctx!==gl)return null;
+ row.delete(pair[1].glsl);if(!row.size)qPrograms.delete(pair[0].glsl);
+ if(!gl.getProgramParameter(q,gl.LINK_STATUS)){gl.deleteProgram(q);return null}
+ Object.assign(q,{name:p.name,maxUniformLength:0,maxAttributeLength:0,maxUniformBlockNameLength:0,uniformIdCounter:1});
+ gl.deleteProgram(p);
+ return q;
+}
+async function qPrepare(){
+ const response=await net('prep53.dat');
+ if(!response.ok)return;
+ const [lines,spans,units,pairs]=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+ if(window.schoolPrepared||starting)return;
+ const gl=c.getContext('webgl2',{alpha:false,depth:true,stencil:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+ if(!gl||!gl.getExtension('KHR_parallel_shader_compile'))return;
+ const pieces=spans.map(a=>a.map(n=>lines[n]).join('\n'));
+ const src=units.map(a=>a.map(n=>pieces[n]).join('\n'));
+ const vert=new Set(pairs.map(a=>a[1]));
+ const shaders=src.map((s,i)=>{const o=gl.createShader(vert.has(i)?gl.VERTEX_SHADER:gl.FRAGMENT_SHADER);gl.shaderSource(o,s);gl.compileShader(o);return o});
+ for(const [i,j] of pairs){
+  if(!qPrograms.has(src[i]))qPrograms.set(src[i],new Map());
+  const row=qPrograms.get(src[i]);if(row.has(src[j]))continue;
+  const p=gl.createProgram();p.ctx=gl;gl.attachShader(p,shaders[i]);gl.attachShader(p,shaders[j]);gl.linkProgram(p);row.set(src[j],p);
+ }
+ for(const s of shaders)gl.deleteShader(s);
+}
+qPrepare().catch(qDrop);
+
+const engine=new Engine({args:['--',hd?'desktop':'mobile'],canvas:c,executable:'godot',canvasResizePolicy:0,focusCanvas:true,onExit:()=>location.reload()});
+engine.startGame().then(async()=>{
+ const t=performance.now();
+ go.textContent='正在准备教室…';
+ info.textContent='提前载入人物与灯光，减少进楼时的停顿';
+ while(!window.schoolPrepared && performance.now()-t<50000)await new Promise(requestAnimationFrame);
+ if(failed)return;
+ starting=true;pending.clear();qDrop();meter.value=1;info.textContent=matchMedia('(pointer:coarse)').matches?'横屏轻触移动，点人物互动':'点击移动与互动，或用 WASD 和 E';if(!window.schoolPrepared){fail(Error("startup timeout"));return}go.disabled=false;go.textContent='进入七中' ;go.onclick=()=>{panel.hidden=true;document.querySelectorAll("nav").forEach(n=>n.hidden=false);c.focus();c.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:1}));c.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:1}))}}).catch(fail)
+for(const b of document.querySelectorAll("nav button")){for(const t of ['pointerdown','pointerup','pointercancel'])b.addEventListener(t,e=>{e.preventDefault();c.focus();if(t==="pointerdown")b.setPointerCapture(e.pointerId);c.dispatchEvent(new KeyboardEvent(t==='pointerdown'?'keydown':'keyup',{key:b.dataset.code.replace('Key',''),code:b.dataset.code,bubbles:true}))})}
+</script></html>
+
+
